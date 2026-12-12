@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ottomila demo</title>
+  <style>
+    body { font: 16px/1.5 monospace; background: #111; color: #ddd; max-width: 46rem; margin: 3rem auto; padding: 0 1rem; }
+    h2 { font-size: 1rem; margin: 1.5rem 0 0.4rem; color: #e9a; }
+    button { font: inherit; margin: 0.2rem; padding: 0.3rem 0.8rem; }
+    button.on { background: #e9a; }
+    label { display: grid; grid-template-columns: 8rem 1fr 4rem; align-items: center; gap: 0.6rem; }
+    input[type=range] { width: 100%; }
+    #status { color: #888; }
+    #keys { display: flex; height: 6rem; margin: 0.5rem 0; user-select: none; touch-action: none; }
+    #keys div { flex: 1; border: 1px solid #111; background: #ddd; border-radius: 0 0 4px 4px; }
+    #keys div.black { background: #333; }
+    #keys div.down { background: #e9a; }
+    small { color: #888; }
+  </style>
+</head>
+<body>
+  <h1>ottomila</h1>
+  <p>A virtual analog polysynth in an AudioWorklet: super saw, sync, ring and cross modulation, multimode filter, chorus and delay.</p>
+
+  <h2>Songs</h2>
+  <p id="songs"></p>
+  <p><button id="stop">Stop</button> <span id="status">stopped</span></p>
+
+  <h2>Play it</h2>
+  <p id="presets"></p>
+  <div id="keys"></div>
+  <small>Keys: <b>Z S X D C V G B H N J M</b> and <b>Q 2 W 3 E R 5 T 6 Y 7 U I</b>, two octaves from C3.</small>
+
+  <h2>Patch</h2>
+  <div id="knobs"></div>
+
+  <h2>Volume</h2>
+  <label>Songs <input id="music" type="range" min="0" max="10" value="6"> <span></span></label>
+  <label>Keyboard <input id="live" type="range" min="0" max="10" value="8"> <span></span></label>
+
+  <script type="module">
+    import { createOttomilaNode, compileSong, PRESETS, presetPatch } from '../src/index.js';
+    import { PATCHES, SONGS } from './demo.js';
+
+    const $ = (id) => document.getElementById(id);
+    let node = null;
+    let patch = presetPatch(PRESETS[0].name);
+
+    // Browsers only start audio from a user gesture, so the context is made
+    // on the first click or key.
+    async function synth() {
+      if (node) return node;
+      const ctx = new AudioContext();
+      node = await createOttomilaNode(ctx);
+      node.connect(ctx.destination);
+      const songs = {};
+      for (const [name, song] of Object.entries(SONGS)) songs[name] = compileSong(song, PATCHES, { name });
+      node.port.postMessage({ type: 'songs', songs });
+      node.port.postMessage({ type: 'patch', patch });
+      node.port.onmessage = (e) => { if (e.data.type === 'songEnd') show(null); };
+      sendGain();
+      return node;
+    }
+
+    function show(name) {
+      $('status').textContent = name ? `playing ${name}` : 'stopped';
+      for (const b of $('songs').children) b.classList.toggle('on', b.textContent === name);
+    }
+
+    for (const name of Object.keys(SONGS)) {
+      const b = document.createElement('button');
+      b.textContent = name;
+      b.onclick = async () => { (await synth()).port.postMessage({ type: 'play', name }); show(name); };
+      $('songs').append(b);
+    }
+    $('stop').onclick = async () => { (await synth()).port.postMessage({ type: 'stop' }); show(null); };
+
+    function sendGain() {
+      const music = $('music').value / 10;
+      const live = $('live').value / 10;
+      $('music').nextElementSibling.textContent = music.toFixed(1);
+      $('live').nextElementSibling.textContent = live.toFixed(1);
+      if (node) node.port.postMessage({ type: 'gain', music, live });
+    }
+    $('music').oninput = sendGain;
+    $('live').oninput = sendGain;
+    sendGain();
+
+    // --- presets and a few of the patch's parameters ---
+
+    const KNOBS = [
+      ['ctrl1', 'Control 1', 0, 1, 0.01], ['ctrl2', 'Control 2', 0, 1, 0.01],
+      ['balance', 'Osc balance', -1, 1, 0.01], ['xmod', 'Cross mod', 0, 1, 0.01],
+      ['cutoff', 'Cutoff Hz', 40, 12000, 1], ['resonance', 'Resonance', 0, 1, 0.01],
+      ['filterEnvDepth', 'Filter env', -5, 5, 0.1], ['ampR', 'Release ms', 1, 4000, 1],
+      ['portamento', 'Portamento ms', 0, 500, 1], ['fxLevel', 'Effect level', 0, 1, 0.01],
+      ['delayLevel', 'Delay level', 0, 1, 0.01],
+    ];
+
+    function sendPatch() {
+      if (node) node.port.postMessage({ type: 'patch', patch });
+    }
+
+    function buildKnobs() {
+      $('knobs').replaceChildren(...KNOBS.map(([id, text, min, max, step]) => {
+        const label = document.createElement('label');
+        const input = Object.assign(document.createElement('input'), { type: 'range', min, max, step, value: patch[id] });
+        const value = document.createElement('span');
+        value.textContent = patch[id];
+        input.oninput = () => { patch[id] = Number(input.value); value.textContent = input.value; sendPatch(); };
+        label.append(text, input, value);
+        return label;
+      }));
+    }
+
+    for (const p of PRESETS) {
+      const b = document.createElement('button');
+      b.textContent = p.name;
+      b.onclick = () => {
+        patch = presetPatch(p.name);
+        for (const other of $('presets').children) other.classList.toggle('on', other === b);
+        buildKnobs();
+        sendPatch();
+      };
+      $('presets').append(b);
+    }
+    $('presets').firstChild.classList.add('on');
+    buildKnobs();
+
+    // --- keyboard: on screen and the computer's ---
+
+    const FIRST = 48;
+    const BLACK = [1, 3, 6, 8, 10];
+    const keys = new Map();
+    for (let n = FIRST; n <= FIRST + 24; n++) {
+      const key = document.createElement('div');
+      if (BLACK.includes(n % 12)) key.className = 'black';
+      key.onpointerdown = (e) => { key.setPointerCapture(e.pointerId); down(n); };
+      key.onpointerup = () => up(n);
+      key.onpointercancel = () => up(n);
+      keys.set(n, key);
+      $('keys').append(key);
+    }
+
+    async function down(note) {
+      const key = keys.get(note);
+      if (!key || key.classList.contains('down')) return;
+      key.classList.add('down');
+      (await synth()).port.postMessage({ type: 'noteOn', note, velocity: 0.9 });
+    }
+
+    function up(note) {
+      const key = keys.get(note);
+      if (!key || !key.classList.contains('down')) return;
+      key.classList.remove('down');
+      if (node) node.port.postMessage({ type: 'noteOff', note });
+    }
+
+    const ROW = 'zsxdcvgbhnjm';
+    const TOP = 'q2w3er5t6y7ui';
+    const noteOf = (k) => (ROW.includes(k) ? FIRST + ROW.indexOf(k) : TOP.includes(k) ? FIRST + 12 + TOP.indexOf(k) : -1);
+    addEventListener('keydown', (e) => { if (!e.repeat && !e.ctrlKey && !e.metaKey) down(noteOf(e.key.toLowerCase())); });
+    addEventListener('keyup', (e) => up(noteOf(e.key.toLowerCase())));
+
+    // For checks from the console.
+    window.demo = { synth, down, up, get patch() { return patch; } };
+  </script>
+</body>
+</html>

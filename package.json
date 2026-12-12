@@ -1,0 +1,25 @@
+{
+  "name": "ottomila",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A virtual analog polysynth in plain JavaScript, laid out like the Roland JP-8000: super saw, sync, ring and cross modulation, multimode filter, effects, a song player and a text song format, running in an AudioWorklet or in Node.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./worklet": "./src/worklet.js",
+    "./device": "./src/device.js"
+  },
+  "files": [
+    "src",
+    "README.it.md"
+  ],
+  "scripts": {
+    "test": "node --test test/ottomila.test.mjs test/readme.test.mjs",
+    "demo": "node tools/serve.mjs 8145"
+  },
+  "keywords": ["synth", "virtual-analog", "supersaw", "jp-8000", "trance", "audioworklet", "webaudio"],
+  "author": "MindContact | Roberto Luttino",
+  "license": "MIT",
+  "engines": { "node": ">=18" }
+}
