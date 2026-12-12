@@ -206,6 +206,7 @@ class Voice {
     this.age = 0;
     this.held = false;
     this.countdown = 0;
+    this.wave1 = '';
   }
 
   get active() {
@@ -413,8 +414,11 @@ class Voice {
     this.fbAmount = 0.5 + 0.48 * p.ctrl2;
     let s2 = 0;
     for (let i = 0; i < n; i++) {
-      if (this.countdown <= 0) {
+      // Also when the patch changed oscillator 1 under a ringing note: what
+      // the new waveform reads was never computed for this voice.
+      if (this.countdown <= 0 || this.wave1 !== wave1) {
         this.countdown = CTRL;
+        this.wave1 = wave1;
         this.control(p, bend, lfo2);
       }
       this.countdown--;

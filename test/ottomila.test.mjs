@@ -174,6 +174,22 @@ test('the demo songs compile', async () => {
 
 // Changes only when the synthesis changes on purpose: update it in the same
 // commit and say so in the message.
+test('a ringing note survives a change of oscillator 1', () => {
+  for (const to of OSC1_WAVES) {
+    const synth = new Synth(RATE);
+    const l = new Float32Array(4096);
+    const r = new Float32Array(4096);
+    synth.setPatch(defaultPatch({ osc1: 'triangle', ampR: 2000 }));
+    synth.noteOn(72);
+    synth.render(l, r, 1000);
+    synth.noteOff(72);
+    synth.setPatch(defaultPatch({ osc1: to }));
+    synth.noteOn(60);
+    synth.render(l, r, 4096);
+    assert.ok(l.every(Number.isFinite) && r.every(Number.isFinite), `triangle to ${to}`);
+  }
+});
+
 test('golden hash of a fixed render', () => {
   const { left, right } = renderNotes(presetPatch('Trance pluck'), [57, 64, 69], 0.5, 1);
   const pcm = new Int16Array(left.length * 2);
