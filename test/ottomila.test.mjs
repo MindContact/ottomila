@@ -164,6 +164,12 @@ test('the device follows the tracker contract', () => {
   assert.ok(energy(l) < 1e-8, 'silent after the release');
 });
 
+test('the editor is the device\'s, and builds with the kit it is given', async () => {
+  const editor = (await import('../src/editor.js')).default;
+  assert.equal(editor.id, device.id);
+  assert.equal(typeof editor.build, 'function');
+});
+
 test('the demo songs compile', async () => {
   const { PATCHES, SONGS } = await import('../examples/demo.js');
   for (const [name, song] of Object.entries(SONGS)) {

@@ -187,8 +187,15 @@ lo strumento è una patch, una traccia suona una nota per riga e `Hxy`
 aggiunge due note per un accordo.
 
 ```js
-import ottomila from './ottomila/src/device.js';
+import ottomila from './ottomila/src/device.js';     // il synth, per il thread audio
+import editor from './ottomila/src/editor.js';       // l'editor della patch, per la pagina
 ```
+
+L'editor esporta `{ id, build(kit, instrument) }`: `build` restituisce i
+controlli di una patch, fatti con il kit di controlli che l'host gli passa
+(descritto in `docs/devices.md` di Hexline), quindi non porta stili né
+framework. I due moduli insieme fanno della libreria un plugin per Hexline e
+per qualsiasi host che parli la stessa interfaccia.
 
 ## Sviluppo
 

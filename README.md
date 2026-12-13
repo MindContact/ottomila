@@ -184,8 +184,15 @@ the instrument is a patch, a track plays one note per row and `Hxy` adds two
 notes for a chord.
 
 ```js
-import ottomila from './ottomila/src/device.js';
+import ottomila from './ottomila/src/device.js';     // the synth, for the audio thread
+import editor from './ottomila/src/editor.js';       // the patch editor, for the page
 ```
+
+The editor exports `{ id, build(kit, instrument) }`: `build` returns the
+controls of a patch, made with the control kit the host passes (described in
+Hexline's `docs/devices.md`), so it carries no styles and no framework. The
+two modules together make the library a plugin for Hexline and for any host
+that speaks the same interface.
 
 ## Development
 

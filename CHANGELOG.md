@@ -26,5 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   live synth driven by messages.
 - **Tracker device:** `ottomila/device`, the synth in Hexline's device
   interface.
+- **Editor:** `ottomila/editor`, the patch editor for a host page, built with
+  the control kit the host passes; with the device it makes the library a
+  plugin for Hexline.
 - A demo page with four songs, the presets on a keyboard and a few patch
   controls.
