@@ -22,5 +22,11 @@
   "keywords": ["synth", "virtual-analog", "supersaw", "jp-8000", "trance", "audioworklet", "webaudio"],
   "author": "MindContact | Roberto Luttino",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MindContact/ottomila.git"
+  },
+  "homepage": "https://github.com/MindContact/ottomila#readme",
+  "bugs": "https://github.com/MindContact/ottomila/issues",
   "engines": { "node": ">=18" }
 }
